@@ -2,7 +2,9 @@
 
 **Leverage, Seniority and the Endogenous Attachment Point in Isolated Lending Markets**
 
-σ-Labs · working paper (draft — open for review and contributions)
+σ-Labs · working paper, **version 2 (draft), December 2026** — open for review and contributions
+
+Version 1 (10 September 2026) is tagged [`v1`](../../tree/v1). What changed: [CHANGELOG.md](CHANGELOG.md).
 
 📄 [the-liquidators-frontier.pdf](the-liquidators-frontier.pdf) · source: [the-liquidators-frontier.tex](the-liquidators-frontier.tex)
 
@@ -21,6 +23,7 @@ A collateralised borrow in an isolated market is a **two-tranche structure**: th
 - **σ\* is distribution-free and block-computable** (venue state is readable), so the frontier is a floor you can evaluate every block with no distributional assumption — at the cost of being a best case.
 - **One inequality, three failures:** a reverting oracle, illiquid collateral, and dust positions nobody closes are the *same* inequality losing on different terms.
 - **Raising the LLTV cap shrinks σ\*** — so the cap is a claim about the collateral's liquidity stated in the grammar of a risk parameter.
+- **Tested on data (new in v2).** On cbBTC/USDC on Base during the liquidations of 4 December 2026, slippage measured against the contract's own seizure price crowds just under σ\* = 4.2%. That cut is partly mechanical — a liquidation paid for out of its own sale reverts past σ\* — so the evidence is elsewhere: in two pauses of three and four minutes, $3.65M and $9.3M of debt that was liquidatable throughout was left untouched while the pool sat beyond σ\*, and cleared as soon as it came back. σ has to be measured over the whole path to the loan asset.
 
 ## Why it matters
 
@@ -33,6 +36,14 @@ A collateralised borrow in an isolated market is a **two-tranche structure**: th
 ```
 pdflatex the-liquidators-frontier.tex
 ```
+
+## Data
+
+[`data/2026-12-04-cbbtc-usdc-base/`](data/2026-12-04-cbbtc-usdc-base/) holds the derived tables behind §8 and `section8.py`, which reproduces every figure of that section (`python section8.py`, pandas and numpy only).
+
+## Acknowledgements
+
+Version 2 grew out of the review in [issue #1](../../issues/1) and the discussion on the Morpho forum. Thanks to srAgustll for the PT-reUSD case of 25 August 2026, to Dimanoshe (Underkeel, underkeel.xyz) for the independent replay of 3–5 December 2026 and the point on the cut at σ\*, and to mat for the `morpho-liquidation-records` repository.
 
 ## Contributing
 
