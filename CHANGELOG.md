@@ -1,0 +1,28 @@
+# Changelog
+
+## Version 2 (draft), December 2026
+
+The first test of the frontier on data, and two corrections that came out of the review in issue #1 and on the Morpho forum.
+
+**Corrections**
+
+- *What the cap asserts* (§7). Version 1 said that "nothing reverts" past σ\*. The protocol checks nothing there, but a liquidation paid for out of its own sale (a flash loan, or the callback inside `liquidate`) must repay before the transaction ends, so past σ\* it reverts. Recorded slippage is therefore cut at σ\* by construction, and its maximum is not evidence for the frontier. Point made by Dimanoshe (Underkeel).
+- *What σ measures* (remark in §3). σ is the gap over the whole path to the loan asset, with each intermediate asset counted at what it fetches in the loan asset, not at its own oracle; a path's capacity is that of its tightest step. Valuing WETH at its oracle made a closed route look open on 4 December.
+
+**Added**
+
+- §8, *A test: cbBTC/USDC on Base, 4 December 2026.*
+  - Slippage measured against the contract's own seizure price, `r × LIF / s`, by route (Table 3) and by band (Table 4). Two in three transactions sat within 50 bp under σ\*; one in 465 exceeded it.
+  - No sign of trades sized against the frontier: σ does not rise with size.
+  - The test that does not depend on reverted transactions: in two pauses (22:48–22:51 and 23:08–23:12), $3.65M and $9.3M of debt liquidatable throughout were left untouched while the pool sat beyond σ\*, and cleared once it came back.
+  - End-to-end depth, a first reading of the recovery time Δ (about four minutes on one venue), and a conjecture: while debt is queued, the pool's discount to the oracle is pinned near σ\*.
+- Abstract paragraph, updated *What this does not settle*, acknowledgements.
+- `data/2026-12-04-cbbtc-usdc-base/`: the derived tables and `section8.py`, which reproduces every figure of §8.
+
+**Next**
+
+- A section on clearing without a sale (warehousing): PT-reUSD on 25 August 2026 as the worked example (srAgustll), 3–5 December 2026 as the counter-example (Dimanoshe, Underkeel).
+
+## Version 1, 10 September 2026
+
+Published 12 October 2026. Tagged `v1`.

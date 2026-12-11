@@ -39,7 +39,8 @@
 {\LARGE\bfseries The Liquidator's Frontier}\\[0.9em]
 {\large Leverage, Seniority and the Endogenous Attachment Point\\ in Isolated Lending Markets}\\[2.6em]
 {\normalsize $\sigma$-Labs}\\[0.9em]
-{\normalsize 10 September 2026}
+{\normalsize Version 2 (draft) \quad December 2026}\\[0.4em]
+{\small Version 1: 10 September 2026}
 \end{center}
 \end{titlepage}
 
@@ -86,6 +87,14 @@ positions nobody bothers to close --- are the same inequality losing on differen
 with the consequence for parameter choice: raising the loan-to-value cap does not only thin the
 residual tranche, it shrinks the enforcing agent's slippage budget, so the cap is a claim about the
 collateral's liquidity stated in the grammar of a risk parameter.
+
+This version adds a test on the cbBTC/USDC market on Base during the liquidations of 4 December
+2026. Measured against the price the contract itself seized at, executed slippage crowds just under
+$\sigma^{*}$; because a liquidation financed by its own sale reverts past $\sigma^{*}$, that cut is
+mechanical, and the evidence lies elsewhere: in two pauses of three and four minutes, $\$3.65$M
+and $\$9.3$M of debt that was liquidatable throughout was left untouched while the pool sat beyond
+$\sigma^{*}$, and was cleared as soon as it came back. The night also shows that $\sigma$ must be measured over the
+whole path to the loan asset.
 
 \medskip
 \noindent\textbf{Keywords.} Collateralised lending; tranching; attachment point; liquidation
@@ -384,6 +393,13 @@ reverts sets $\sigma=\infty$, since the trade cannot be initiated at all: the so
 \eqref{eq:healthy} cannot be evaluated, and the enforcement transaction fails before it reaches
 the market. Withdrawal of collateral requires the same evaluation and freezes with it; lending is
 not symmetrically frozen, as \S6 records.
+
+The sale is complete only when it ends in the loan asset, since that is what repays the flash
+loan. Where the venue pays in another asset --- a wrapped native token, a yield-bearing wrapper
+over the loan asset --- $\sigma$ is the gap over the whole path, each intermediate asset counted at
+what it fetches in the loan asset and not at its own oracle, and the capacity of the path is that
+of its tightest step. Valuing an intermediate leg at its oracle can make a closed route look open;
+\S\ref{sec:episode} records a night on which it would have.
 \end{remark}
 
 \section{Clearing}
@@ -634,7 +650,7 @@ Gaussian tail at nine and a half standard deviations and should not be read as a
 Student $t$ with three degrees of freedom the two margins give terminal tails of
 ${\approx}10^{-3}$ and $33\%$, against Gaussian terminal tails of $7\times10^{-22}$ and $32\%$ ---
 a factor of a few hundred rather than of $10^{21}$, and the ordering unchanged. The $41\%$ above
-includes the reflection term; the terminal tails do not.}
+includes the reflection term; the terminal tails do not.}\label{tab:race}
 \end{table}
 
 \begin{remark}[Where carry actually bites]
@@ -807,7 +823,8 @@ qualitatively different ways.
 \midrule
 $\sigma$ undefined & no price exists & liquidation and collateral withdrawal both impossible;
 borrowing halted; only un-borrowed liquidity remains withdrawable \\
-$\sigma>\sigma^{*}$ & collateral unsellable & bad debt on gapping or illiquid assets \\
+$\sigma>\sigma^{*}$ & collateral unsellable & liquidations pause while debt queues; bad debt on
+gapping or illiquid assets \\
 $A/\LIF<r_{\min}$ & position too small & dust nobody clears; loss recognised late or never \\
 \bottomrule
 \end{tabular}
@@ -834,7 +851,7 @@ when and only when the remaining collateral reaches zero --- therefore does not 
 on precisely the positions that fail this term. The accounting is correct at every step and lags
 reality for as long as $A/\LIF<r_{\min}$ holds, which, absent intervention, is forever.
 
-\section{What the cap asserts}
+\section{What the cap asserts}\label{sec:cap}
 
 The loan-to-value cap is read as a leverage limit. Proposition~\ref{prop:split} gives it a second
 reading, and unlike the first it is quantitative.
@@ -843,15 +860,167 @@ Since $\sigma^{*}=c(1-\lambda)$, raising the cap thins the residual tranche and 
 enforcing agent's slippage budget in strict proportion, at thirty basis points of budget per point
 of cap. At $\lambda=0.98$ the market clears only if the collateral can be sold within sixty basis
 points of its oracle price; at $\lambda=0.86$ the budget is $4.2$ points. Neither number is a
-statement about volatility, and neither is enforced anywhere in the protocol --- $\sigma^{*}$
-appears in no contract, and nothing reverts when it is exceeded. What happens instead is that
-nobody sends the transaction.
+statement about volatility, and the protocol enforces neither: $\sigma^{*}$ appears in no
+contract, and the liquidation function checks only that the position is unhealthy. The frontier is
+enforced one level up, by the liquidator's financing. A liquidation paid for out of the sale --- a
+flash loan, or the callback Morpho Blue makes to the liquidator inside \texttt{liquidate} --- must
+return the repaid amount before the transaction ends, so past $\sigma^{*}$ it reverts unless the
+liquidator tops it up from its own capital at a loss, and a liquidator unwilling to do that does not
+send it. Either way, no liquidation is recorded. This has a consequence for anyone testing the
+frontier on data, taken up in \S\ref{sec:episode}: the recorded slippage is cut at $\sigma^{*}$ by
+construction, so its maximum proves nothing, and the evidence has to come from elsewhere.
 
 Setting a cap at $\lambda$ is therefore an assertion --- untested when made, and tested only in the
 worst state --- that the collateral will trade within $c(1-\lambda)$ of its oracle price at the
 size the market has accumulated. Read that way, a high cap is not a permission granted to
 borrowers but a claim made on their behalf about a venue, and a low cap is better read as a
 disclosure about the collateral than as a control on the borrower.
+
+\section{A test: cbBTC/USDC on Base, 4 December 2026}\label{sec:episode}
+
+Between 3 and 5 December 2026 BTC fell by about $27\%$, and Morpho recorded its two largest
+liquidation days of the year. Most of it was one market: cbBTC/USDC on Base, $\lambda=0.86$,
+$c=0.3$, so $\LIF=1.043841$ and $\sigma^{*}=4.20\%$. Our replay of its \texttt{Liquidate} events gives
+$\$325.6$M repaid between 2 and 6 December, hence $\$339.9$M of collateral seized at $\LIF$; an
+independent replay by Dimanoshe (Underkeel) finds $\$339.7$M. We take the fifty minutes from 22:40
+to 23:30 UTC on 4 December: $4{,}337$ liquidations of $2{,}911$ positions, $\$46.7$M repaid. The
+market reads Chainlink BTC/USD on Base, which updated every 30 to 60 seconds through the window and
+fell from about $47{,}300$ at 22:45 to $42{,}200$ at 23:09, so this is not a story of oracle lag:
+the gap between oracle and pool was opened by the pool.
+
+\subsection{Measuring \texorpdfstring{$\sigma$}{sigma} without the oracle's clock}
+
+Matching each liquidation to an oracle reading at the same second is fragile: the feed and the
+transaction share a block, and a reading one update off moves the measured slippage by the size of
+that update. The contract removes the problem, because it records the price it used. A liquidation
+repaying $r$ of loan asset and seizing $s$ units of collateral was executed at
+\[
+  \hat p \;=\; \frac{r\,\LIF}{s},
+\]
+exactly. For a transaction that sells everything it seizes, the realised slippage is
+$\hat\sigma = 1-V/(s\,\hat p)$, with $V$ the loan asset obtained plus any intermediate asset left
+over, the latter at its own feed (WETH at ETH/USD; the amounts are small). We decoded the receipts
+of the $523$ liquidating transactions above $\$10$k in the window, $88\%$ of the debt repaid.
+$465$ of them, repaying $\$24.1$M, sold all their collateral inside the transaction through pools we
+can price leg by leg; Table~\ref{tab:routes} gives them by route.
+
+\begin{table}[h]\centering
+\begin{tabular}{lrrrrr}
+\toprule
+route of the seized cbBTC & txs & repaid & median $\hat\sigma$ & p99 $\hat\sigma$ & max $\hat\sigma$ \\
+\midrule
+via WETH (cbBTC $\to$ WETH $\to$ USDC) & 199 & \$17.5M & 3.94\% & 4.20\% & 4.20\% \\
+direct (cbBTC $\to$ USDC)              & 220 & \$4.4M  & 3.89\% & 4.19\% & 4.33\% \\
+split across both                      &  46 & \$2.2M  & 4.03\% & 4.20\% & 4.20\% \\
+\midrule
+all                                    & 465 & \$24.1M & 3.93\% & 4.20\% & 4.33\% \\
+\bottomrule
+\end{tabular}
+\caption{Realised slippage against the contract's own seizure price, 4 December 2026, 22:40--23:30
+UTC. $\sigma^{*}=4.20\%$.}\label{tab:routes}
+\end{table}
+
+The two routes cost the same, and the reason is the path remark of \S\ref{sec:frontier}. The
+cbBTC/WETH pool, with WETH valued at the ETH/USD feed, never closed a minute more than $0.96\%$ under
+the oracle that night; read that way, routing through WETH was an open door. In the liquidators'
+own transactions cbBTC $\to$ WETH cost about $0.5\%$, but WETH $\to$ USDC cost about $3\%$, and up
+to $6.9\%$ on the worst trades. The discount sat on the leg into the loan asset, and arbitrage had
+priced the two routes together. A liquidator who must end in USDC pays the USDC discount whichever
+way it goes.
+
+\subsection{What the cut at \texorpdfstring{$\sigma^{*}$}{sigma*} does not show, and what does}
+
+One transaction in $465$ exceeds $\sigma^{*}$, at $4.33\%$. Read naively, that is the frontier
+holding. It is not evidence of it. As \S\ref{sec:cap} notes, a liquidation paid for out of its own sale reverts
+past $\sigma^{*}$ and leaves no record, so the recorded distribution is cut there by construction
+--- a point Dimanoshe made in the discussion of this episode. Three features of the night are not
+produced by that cut.
+
+\begin{table}[h]\centering
+\begin{tabular}{lrrr}
+\toprule
+$\hat\sigma$ & txs & share of txs & share of repaid \\
+\midrule
+below 3\%                         &  73 & 15.7\% & 30.7\% \\
+3\% to 3.5\%                      &  55 & 11.8\% & 14.4\% \\
+3.5\% to 4\%                      & 151 & 32.5\% & 31.6\% \\
+4\% to $\sigma^{*}$               & 185 & 39.8\% & 23.2\% \\
+above $\sigma^{*}$                &   1 &  0.2\% &  0.0\% \\
+\bottomrule
+\end{tabular}
+\caption{Where the 465 transactions of Table~\ref{tab:routes} sat. Two in five were within twenty
+basis points of the break-even.}\label{tab:crowd}
+\end{table}
+
+\emph{Crowding under the line.} Table~\ref{tab:crowd} shows the mass of the distribution just
+below $\sigma^{*}$: $64\%$ of the transactions and $44\%$ of the debt repaid sat within fifty basis
+points of it, and at the median the liquidator kept $\LIF(1-\hat\sigma)-1=0.29\%$ of the amount
+repaid. The cut explains why nothing is recorded above the line; it does not explain why so much is
+recorded just under it. Liquidators took the route available rather than wait for a better one, and
+competition passed nearly all of the premium to the venue. What the data do not show is the sharper
+claim that trades were sized to the frontier: $\hat\sigma$ does not rise with size (Spearman
+$-0.13$; median $3.8\%$ to $4.0\%$ in every size quintile), so the crowding reflects the state of
+the venue in the minutes the liquidators traded, not trade sizes chosen against $q_{\max}$.
+
+\emph{The volume that did not happen.} The frontier predicts not only that executed liquidations
+sit inside $\sigma^{*}$, but that liquidatable debt waits when the venue is beyond it. That is
+testable without observing reverted transactions. Health depends on the price only, up to interest,
+which is negligible over minutes; a position unhealthy at price $p$ is unhealthy at every lower
+price; and an unhealthy borrower can neither borrow nor withdraw collateral, while repaying or
+adding collateral only improves health. So a position liquidated at seizure price $\hat p$ was
+liquidatable at every earlier moment at which the oracle stood at or below $\hat p$. The seizure
+price and the feed agree to the second for nearly every liquidation of the window, and we require
+both to pass.
+
+The night's largest wave, $\$12.4$M repaid in the minute of 22:47, was followed by three minutes in
+which the main cbBTC/USDC pool closed $6.6\%$ to $13.0\%$ under the oracle, with a low of $-20.8\%$
+at 22:49. From 22:48 to 22:51 liquidations repaid $\$0.12$M. The oracle stood at most at $45{,}823$
+in those minutes. In the minute after, $254$ positions were liquidated at a seizure price at or
+above that, for $\$3.65$M repaid: debt that was liquidatable throughout the three minutes and was
+left alone, then cleared at $\$2.4$M a minute as soon as the pool came back within $1.2\%$ to
+$4.8\%$ of the oracle. The second pause is longer. From 23:08 to 23:12 the pool closed $5.2\%$ to
+$7.7\%$ under the oracle, the oracle never stood above $43{,}899$, and liquidations repaid $\$0.42$M,
+against $\$1.5$M a minute in the minutes before 23:07. Over the next fifteen minutes $572$ positions
+were liquidated at or above that price, for $\$9.3$M: liquidatable throughout the four minutes, and
+untouched. When the pool came back to between $3.6\%$ and $5.1\%$ under the oracle, from 23:13 to
+23:24, liquidations resumed at $\$0.84$M a minute. In both pauses the debt was there, the incentive
+the protocol pays was there, and the sale was not.
+
+\emph{Positions worked in pieces.} $215$ positions were liquidated more than once in the window and
+carried $36\%$ of the debt repaid; the median interval between successive liquidations of one
+position was five seconds, twenty-five Base blocks (interquartile range $1$ to $32$ seconds). This
+is the sequential clearing of \S4.2 at work, although at these sizes it reflects competition among
+liquidators as much as a single liquidator respecting $q_{\max}$: in $98$ cases a position was
+liquidated more than once in the same block.
+
+\subsection{Depth, recovery and a conjecture}
+
+Depth was not recorded on the night. Quoted end to end into USDC six days later, on 10 December, the
+best path (cbBTC $\to$ WETH in the $0.05\%$ pool, then WETH $\to$ USDC in the $0.3\%$ pool) took
+$128.9$ cbBTC within $\sigma^{*}$, about $\$6.3$M, which puts $q_{\max}$ near $\$6$M of repayment;
+the direct USDC pool took $17.2$ cbBTC. The WETH leg alone took $256$ cbBTC on 9 December and
+$139$ on 10 December, with nothing happening in between. That is the warning of the remark on the
+frontier as a floor: the venue's depth is a state, not a constant, and it halves without notice.
+Against these figures the $\$12.4$M wave of 22:47 was about two admissible slices delivered in one
+minute.
+
+The night also gives a first reading of the recovery time $\Delta$ that Propositions~\ref{prop:self}
+and \ref{prop:passage} carry as a constant. After that wave the main USDC pool went from a close of $-13.0\%$ at 22:49 to
+$-1.2\%$ at 22:53: about four minutes, on one venue, after one shock. It is a single observation,
+but it is of the order assumed in Table~\ref{tab:race} for a deep venue.
+
+Finally, a conjecture. From 23:13 to 23:24, with liquidatable debt still queued, the pool closed on
+average $4.1\%$ under the oracle --- the break-even, to within the noise of one-minute closes. If
+liquidation selling pushes the pool down until the sale stops paying, and arbitrage pulls it back
+as soon as it does, then while debt is queued the discount of the venue to the oracle should be
+pinned near $\sigma^{*}$, with the queue cleared at whatever rate arbitrage restores. One night does
+not establish that. It is a prediction about every market with a queue, and the data to test it are
+public.
+
+Where the collateral went over the three days has been traced by Dimanoshe: within an hour, $49\%$
+of the seized cbBTC went into pools and $47\%$ to off-pool buyers in the same transaction, and at
+most $8.3\%$ went back into Morpho as collateral, onto two accounts that each emptied within the
+hour. On this night clearing was a sale, and the frontier bound through the sale.
 
 \section{What this does not settle}
 
@@ -862,8 +1031,9 @@ work.
 \emph{Impact persistence and recovery.} Propositions~\ref{prop:self} and \ref{prop:passage} carry
 $\rho$ and $\Delta$ as constants. Both are properties of the venue and of the information content
 of the flow --- a liquidation is uninformed selling, which should recover faster than informed ---
-and both are estimable per venue. Deriving them requires a market microstructure model this paper
-does not supply, and $N^{*}$ is only as good as $\rho$.
+and both are estimable per venue. \S\ref{sec:episode} gives one reading of $\Delta$, about four
+minutes on one venue after one shock, and none of $\rho$. Deriving them requires a market
+microstructure model this paper does not supply, and $N^{*}$ is only as good as $\rho$.
 
 \emph{The shape of $\sigma$ on a concentrated-liquidity venue.} The results use only that $\sigma$
 is increasing; the numerical illustrations would change with the depth profile. On a venue where
@@ -873,8 +1043,10 @@ This deserves separate treatment.
 
 \emph{Competition among liquidators.} $\pi>0$ is necessary for one agent to act; the realised
 clearing rate is set by the fastest, and priority auctions redistribute the premium without moving
-the frontier. Whether competition shortens $\Delta$ enough to matter is an empirical question about
-block construction rather than about lending.
+the frontier. On the night of \S\ref{sec:episode} competition passed nearly all of the premium to
+the venue: the median liquidator kept $0.29\%$ of the amount repaid. Whether it also shortens
+$\Delta$ enough to matter is an empirical question about block construction rather than about
+lending.
 
 \emph{Endogeneity of $r_b$.} The rate responds to utilisation, and utilisation responds to whether
 the market clears. Proposition~\ref{prop:passage} takes $r_b$ as given; the fixed point of rate,
@@ -885,6 +1057,16 @@ failing it fails to clear regardless of what the extensions add. The conditions 
 the other way: Propositions~\ref{prop:self} and \ref{prop:cascade} give sufficient conditions for
 survival and for the location of the stopping point, and a market satisfying them may still fail
 on a term this model holds fixed.
+
+\section*{Acknowledgements and data}
+
+The test of \S\ref{sec:episode} grew out of the discussion of this paper on the Morpho forum and on
+its repository. We thank Dimanoshe (Underkeel, underkeel.xyz) for the independent replay of 3 to 5
+December, the trace of where the seized collateral went and the point on the cut at $\sigma^{*}$,
+and mat for the \texttt{morpho-liquidation-records} repository, where the episode rows are
+published. Liquidation events, transaction receipts, pool swaps and oracle readings are read from
+Base archive nodes; the scripts and derived tables behind \S\ref{sec:episode} are published with
+this version in the paper's repository.
 
 \begin{thebibliography}{9}
 \bibitem{cifuentes2005} R.~Cifuentes, G.~Ferrucci and H.~S. Shin.
