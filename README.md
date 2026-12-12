@@ -24,6 +24,7 @@ A collateralised borrow in an isolated market is a **two-tranche structure**: th
 - **One inequality, three failures:** a reverting oracle, illiquid collateral, and dust positions nobody closes are the *same* inequality losing on different terms.
 - **Raising the LLTV cap shrinks σ\*** — so the cap is a claim about the collateral's liquidity stated in the grammar of a risk parameter.
 - **Tested on data (new in v2).** On cbBTC/USDC on Base during the liquidations of 4 December 2026, slippage measured against the contract's own seizure price crowds just under σ\* = 4.2%. That cut is partly mechanical — a liquidation paid for out of its own sale reverts past σ\* — so the evidence is elsewhere: in two pauses of three and four minutes, $3.65M and $9.3M of debt that was liquidatable throughout was left untouched while the pool sat beyond σ\*, and cleared as soon as it came back. σ has to be measured over the whole path to the loan asset.
+- **Clearing without a sale (new in v2).** A liquidator can warehouse instead of selling — re-post the collateral and borrow against it. That needs exactly β of equity per unit repaid, and it rescues size, not a venue already beyond σ\*. It carried a transient shock on 25 August 2026 almost alone and stayed marginal in the persistent repricing of December.
 
 ## Why it matters
 

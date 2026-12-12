@@ -16,12 +16,14 @@ The first test of the frontier on data, and two corrections that came out of the
   - No sign of trades sized against the frontier: σ does not rise with size.
   - The test that does not depend on reverted transactions: in two pauses (22:48–22:51 and 23:08–23:12), $3.65M and $9.3M of debt liquidatable throughout were left untouched while the pool sat beyond σ\*, and cleared once it came back.
   - End-to-end depth, a first reading of the recovery time Δ (about four minutes on one venue), and a conjecture: while debt is queued, the pool's discount to the oracle is pinned near σ\*.
-- Abstract paragraph, updated *What this does not settle*, acknowledgements.
+- §9, *Clearing without a sale* (warehousing). A liquidator can re-post the seized collateral and borrow against it in the same transaction. It needs e = 1 − ℓ′·LIF ≥ β of equity per unit repaid, so β is also the least capital a holder must bring. The market's liquidity cannot block it, σ\* applies to the mid rather than to the impact, and the clearing race becomes a holding race; the cascade condition gains a warehousing capacity W. Worked example: PT-reUSD, 25 August 2026 (srAgustll's case, 96% warehoused, W = $34.7M). Counter-example: cbBTC/USDC, 3–5 December 2026 (Dimanoshe, Underkeel: at most 8.3%, gone within the hour).
+- *What the cap asserts* now reads the cap as "trades within σ\* at size, or someone with β of equity will hold it".
+- Abstract paragraph, updated *What this does not settle* (warehousing capacity added), acknowledgements.
 - `data/2026-12-04-cbbtc-usdc-base/`: the derived tables and `section8.py`, which reproduces every figure of §8.
 
 **Next**
 
-- A section on clearing without a sale (warehousing): PT-reUSD on 25 August 2026 as the worked example (srAgustll), 3–5 December 2026 as the counter-example (Dimanoshe, Underkeel).
+- The case of collateral with no primary exit, which neither episode covers.
 
 ## Version 1, 10 September 2026
 
