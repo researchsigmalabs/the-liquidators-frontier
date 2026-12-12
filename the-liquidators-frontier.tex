@@ -94,7 +94,10 @@ $\sigma^{*}$; because a liquidation financed by its own sale reverts past $\sigm
 mechanical, and the evidence lies elsewhere: in two pauses of three and four minutes, $\$3.65$M
 and $\$9.3$M of debt that was liquidatable throughout was left untouched while the pool sat beyond
 $\sigma^{*}$, and was cleared as soon as it came back. The night also shows that $\sigma$ must be measured over the
-whole path to the loan asset.
+whole path to the loan asset. Finally, a liquidator can clear without selling, by re-posting the
+collateral and borrowing against it. That channel needs exactly $\beta$ of equity per unit repaid;
+it carried a transient shock on 25 August 2026 almost alone, and stayed marginal in the persistent
+repricing of December.
 
 \medskip
 \noindent\textbf{Keywords.} Collateralised lending; tranching; attachment point; liquidation
@@ -874,7 +877,10 @@ Setting a cap at $\lambda$ is therefore an assertion --- untested when made, and
 worst state --- that the collateral will trade within $c(1-\lambda)$ of its oracle price at the
 size the market has accumulated. Read that way, a high cap is not a permission granted to
 borrowers but a claim made on their behalf about a venue, and a low cap is better read as a
-disclosure about the collateral than as a control on the borrower.
+disclosure about the collateral than as a control on the borrower. Section~\ref{sec:warehouse} adds
+one alternative: the cap asserts that the collateral will trade within $c(1-\lambda)$ of its oracle
+price at size, \emph{or} that someone with $\beta$ of equity per unit of debt will be willing to
+hold it.
 
 \section{A test: cbBTC/USDC on Base, 4 December 2026}\label{sec:episode}
 
@@ -1022,10 +1028,98 @@ of the seized cbBTC went into pools and $47\%$ to off-pool buyers in the same tr
 most $8.3\%$ went back into Morpho as collateral, onto two accounts that each emptied within the
 hour. On this night clearing was a sale, and the frontier bound through the sale.
 
+\section{Clearing without a sale}\label{sec:warehouse}
+
+Everything so far prices one way out for the seized collateral: it is sold within the clearing
+window, and the frontier binds through $\sigma(r\LIF)\leq\sigma^{*}$. There is a second. The
+liquidator can keep the collateral, post it back into the same market and borrow against it. The
+position is recapitalised in place, and nothing reaches the venue. We call this
+\emph{warehousing}. It needs no new mechanism: a flash loan repays the debt, the seized collateral
+is supplied, the loan is drawn against it, and the flash loan is returned from the draw plus the
+liquidator's own capital, all in one transaction.
+
+\subsection{What it costs and what it needs}
+
+Let the warehouser re-borrow at loan-to-value $\ell'\leq\lambda$ against the collateral it seized
+in repaying $r$. That collateral is worth $r\LIF$ at the oracle, so the draw is $\ell'\LIF\,r$ and
+the warehouser puts up
+\[
+  e \;=\; 1-\ell'\LIF \;\geq\; 1-\lambda\LIF \;=\; \beta
+\]
+of its own capital per unit repaid, the last equality being the one used in the proof of
+Proposition~\ref{prop:split}. Three things follow.
+
+\emph{The market's liquidity cannot block it.} Since $\lambda\LIF<1$, the draw is smaller than the
+repayment it follows, so total borrow falls by $r(1-\ell'\LIF)$ and the operation never needs
+liquidity the repayment has not just released. A market at full utilisation can still be cleared
+this way.
+
+\emph{$\beta$ has a second meaning.} In \S\ref{sec:frontier} $\beta$ is the room a seller has to
+work in. Here it is the least capital a holder must bring: one unit of repayment warehoused at the
+cap costs exactly $\beta$ of equity. The new position's senior attachment is also $1-\ell'\LIF=e$,
+so after this kind of clearing the lender is protected by exactly the warehouser's equity and by
+nothing else.
+
+\emph{$\sigma^{*}$ still applies, to the mid rather than to the impact.} The warehouser acquires
+collateral worth $r\LIF$ at the oracle for $r$, that is at $p/\LIF$ a unit. Its entry is in the
+money against the mid $m$ of the exit it expects to use if and only if $1-m/p\leq\sigma^{*}$. No
+block is sold at $t=0$, so the size of the position does not enter, and $q_{\max}$ drops out of the
+entry condition. What warehousing can rescue is a position too large for the venue. It cannot
+rescue a venue whose mid already sits beyond $\sigma^{*}$, and it does nothing for the other two
+rows of \S6: an oracle that reverts blocks the supply and the draw exactly as it blocks the sale,
+and dust is no more worth holding than selling.
+
+\subsection{The race moves; it does not end}
+
+The minutes-long clearing race of Proposition~\ref{prop:passage}, $T=N\Delta$, is replaced by a
+holding race on the warehouser's own position, which now has one owner and one liquidation price.
+The same proposition applies with distance $\ln(\lambda/\ell')$ in place of $b$ and the holding
+period $T_w$ in place of $T$. It also changes the market seen by the cascade of
+\S\ref{sec:cascade}. Borrow cleared by warehousing leaves no impact, so with warehousing capacity
+$W$ --- the capital willing to hold, divided by $e$ --- the map \eqref{eq:cascade} becomes
+$F(d)=d_0+\kappa\,(Q(d)-W)^{+}/q_{\max}$ and the stopping condition \eqref{eq:secant} becomes
+\[
+  Q(d) \;\leq\; W+\frac{q_{\max}}{\kappa}\,(d-d_0).
+\]
+But the warehoused position is itself a new step in $Q$, at a single liquidation price: the
+concentration hazard of \S\ref{sec:cascade}, created by the act of clearing.
+
+\subsection{Two episodes}
+
+\emph{A transient shock with an exit at par: PT-reUSD, 25 August 2026.} Two Morpho markets lending
+USDC and USDT against the same Pendle principal token, $\lambda=0.915$, so $\sigma^{*}=2.55\%$ and
+$\beta=6.11\%$, had $33$ liquidations in under fourteen minutes: $36.1$M repaid, $38.6$M PT seized,
+no bad debt. The case was brought by srAgustll, whose trace we reproduced from chain data. About
+$1.5\%$ of the PT was sold into the Pendle pool, at a weighted $1.2\%$ under the oracle; most of
+that gap was the TWAP oracle converging down to a flat pool rather than impact. $96.1\%$ went back
+into the same markets: one liquidator, on a fresh account, re-supplied it and re-borrowed
+$31.4$M at $\ell'=0.88$ in each of its thirteen transactions, so $e=9.70\%$. That is $\$3.37$M of
+its own capital, and $W=3.37/0.0970=\$34.7$M, which is what it absorbed. The USDC market had $\$6.8$M
+of idle liquidity before the event; the re-borrow was funded by the repayments, as the first
+consequence above requires. The holding race was narrow and was won: the account ended at an LTV of
+$0.8951$, $2.2\%$ from its own liquidation; the oracle recovered most of its fall within a quarter
+of an hour; the position was
+halved within eight hours and never liquidated. The exposure did leave the market, over about
+sixty-seven hours and almost entirely through Pendle's primary redemption, not through the pool.
+
+\emph{A persistent repricing: cbBTC/USDC, 3 to 5 December 2026.} In the episode of
+\S\ref{sec:episode}, BTC fell about $27\%$ over three days. Dimanoshe's trace of the same days finds
+at most $8.3\%$ of the seized cbBTC going back into Morpho, all of it onto two accounts, each wave
+gone within the hour; on the night of 4 December, under $1\%$. In the two pauses of
+\S\ref{sec:episode}, $\$13$M of liquidatable debt waited for the sale to pay again rather than be
+warehoused. cbBTC has a primary exit, one-for-one into BTC, but it is off-chain and not instant;
+with the price still falling, the holding race was a bet on a reversal that did not come, and the
+liquidators did not take it.
+
+The two episodes bracket the channel. Warehousing carries a transient shock on collateral with a
+credible exit at par, and then it carries nearly all of it. In a persistent repricing it stays
+small and brief, and the frontier binds through the sale. $W$ is procyclical in the plainest sense:
+it is largest when the shock is expected to reverse and smallest when it is not.
+
 \section{What this does not settle}
 
 The model treats $\sigma$ as a primitive and the collateral price as exogenous to execution beyond
-the impact terms. Four things are parametrised rather than derived, and each is a distinct piece of
+the impact terms. Five things are parametrised rather than derived, and each is a distinct piece of
 work.
 
 \emph{Impact persistence and recovery.} Propositions~\ref{prop:self} and \ref{prop:passage} carry
@@ -1051,6 +1145,10 @@ lending.
 \emph{Endogeneity of $r_b$.} The rate responds to utilisation, and utilisation responds to whether
 the market clears. Proposition~\ref{prop:passage} takes $r_b$ as given; the fixed point of rate,
 utilisation and exit behaviour is the natural object and remains open.
+
+\emph{Warehousing capacity.} Section~\ref{sec:warehouse} brackets $W$ between two episodes but does
+not model it. It depends on expectations about reversal and on the exits available, and the case
+of collateral with no primary exit at all is still untested.
 
 None of these weakens the frontier itself. \eqref{eq:frontier} is a necessary condition, so a market
 failing it fails to clear regardless of what the extensions add. The conditions derived from it run
