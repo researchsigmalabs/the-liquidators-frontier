@@ -17,9 +17,14 @@ M = pd.read_csv(HERE / "pool_minutes.csv"); M["t"] = ts(M.minute_utc); M = M.set
 
 
 def feed(t):
-    """Chainlink BTC/USD as the market read it at time t: the last update at or before t."""
+    """Chainlink BTC/USD as the market read it at time t: the last round readable at or before t. The feed is a
+    Chainlink SVR DualAggregator: a round is readable at once if bought at auction, otherwise ~31 s after its timestamp."""
     u = (pd.to_datetime(pd.Series(t)) - pd.Timestamp(0)) // pd.Timedelta("1s")
-    return F.btc_usd.to_numpy()[np.searchsorted(F.unix.to_numpy(), u.to_numpy(), side="right") - 1]
+    return F.btc_usd.to_numpy()[np.searchsorted(F.readable_unix.to_numpy(), u.to_numpy(), side="right") - 1]
+
+
+def feed_at_block(b):
+    return F.btc_usd.to_numpy()[np.searchsorted(F.readable_block.to_numpy(), np.asarray(b), side="right") - 1]
 
 
 print(f"LIF = {LIF:.6f}   sigma* = {SIG:.4%}")
@@ -55,26 +60,35 @@ same = L.groupby(["position", "block"]).size()
 print(f"\npositions liquidated more than once: {len(multi)}, {share:.0%} of repaid; interval median {gaps.median():.0f}s "
       f"(IQR {gaps.quantile(.25):.0f}-{gaps.quantile(.75):.0f}s); same-block repeats {int((same > 1).sum())}")
 
+# the oracle's clock
+lag = F.readable_unix - F.unix; auct = F.released_at_auction
+print(f"\nBTC/USD rounds 21:00-24:00: {len(F)}; readable after {lag[~auct].median():.0f}s median when not bought "
+      f"({(~auct).sum()}), within {lag[auct].max():.0f}s when bought at auction ({auct.sum()}, {F.time_utc[auct].min()[11:19]}-{F.time_utc[auct].max()[11:19]})")
+L["feed"] = feed_at_block(L.block)
+m = np.abs(L.seizure_price_usd / L.feed - 1) < 1e-5
+print(f"seizure price = oracle read in the liquidation's block: {L.repaid_usdc[m].sum()/L.repaid_usdc.sum():.2%} of repaid")
+rel = L.block.isin(F.readable_block[auct])
+print(f"liquidations in the block a bought round became readable: {rel.sum()}, ${L.repaid_usdc[rel].sum()/1e6:.1f}M")
+
 # the lulls: liquidatable debt left untouched
-L["feed"] = feed(L.t)
 win = lambda a, z: M[(M.index >= a) & (M.index < z)]
 def rate(a, z):
-    x = L[(L.t >= a) & (L.t < z)].repaid_usdc.sum() / 1e6; m = (pd.Timestamp(z) - pd.Timestamp(a)).seconds / 60
+    x = L[(L.t >= a) & (L.t < z)].repaid_usdc.sum() / 1e6; m = (pd.Timestamp(z) - pd.Timestamp(a)).total_seconds() / 60
     return x, x / m
-for a, z in (("2026-12-04 22:48", "2026-12-04 22:51"), ("2026-12-04 23:08", "2026-12-04 23:12")):
+for a, z in (("2026-12-04 22:48", "2026-12-04 22:51"), ("2026-12-04 23:08:05", "2026-12-04 23:12"), ("2026-12-04 23:08", "2026-12-04 23:12")):
     lull_max = feed(pd.date_range(a, z, freq="1s")).max()
     nxt = L[(L.t >= z) & (L.t < pd.Timestamp(z) + pd.Timedelta("15min"))]
     ok = nxt[(nxt.seizure_price_usd >= lull_max) & (nxt.feed >= lull_max)]
-    g = win(a, z).gap_pct
+    g = win(pd.Timestamp(a).floor('min'), z).gap_readable_pct
     print(f"\nlull {a[11:]}-{z[11:]}: pool closes {g.max():.1f}% to {g.min():.1f}% vs oracle; repaid ${rate(a, z)[0]:.2f}M; "
           f"oracle max in lull {lull_max:.0f}")
     print(f"  liquidated in the next 15 min at a seizure price and feed >= that max: {ok.position.nunique()} positions, ${ok.repaid_usdc.sum()/1e6:.2f}M")
 for lab, a, z in (("before lull B", "2026-12-04 23:03", "2026-12-04 23:07"), ("after lull A", "2026-12-04 22:51", "2026-12-04 22:54"),
                   ("after lull B", "2026-12-04 23:13", "2026-12-04 23:24")):
-    g = win(a, z).gap_pct; x, r = rate(a, z)
+    g = win(pd.Timestamp(a).floor('min'), z).gap_readable_pct; x, r = rate(a, z)
     print(f"{lab}: ${x:.2f}M, ${r:.2f}M/min, pool closes {g.max():.1f}% to {g.min():.1f}% (mean {g.mean():.1f}%)")
 print("wave of 22:47: $%.1fM; pool close 22:49 %.1f%%, low %.1f%%; close 22:53 %.1f%%" % (
-    rate("2026-12-04 22:47", "2026-12-04 22:48")[0], M.gap_pct["2026-12-04 22:49"], M.gap_low_pct["2026-12-04 22:49"], M.gap_pct["2026-12-04 22:53"]))
+    rate("2026-12-04 22:47", "2026-12-04 22:48")[0], M.gap_readable_pct["2026-12-04 22:49"], M.gap_low_readable_pct["2026-12-04 22:49"], M.gap_readable_pct["2026-12-04 22:53"]))
 
 # depth quoted end to end on 10 Dec
 print("\ndepth within sigma*, 10 Dec 2026:")

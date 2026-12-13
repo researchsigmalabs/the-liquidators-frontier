@@ -890,9 +890,18 @@ $c=0.3$, so $\LIF=1.043841$ and $\sigma^{*}=4.20\%$. Our replay of its \texttt{L
 $\$325.6$M repaid between 2 and 6 December, hence $\$339.9$M of collateral seized at $\LIF$; an
 independent replay by Dimanoshe (Underkeel) finds $\$339.7$M. We take the fifty minutes from 22:40
 to 23:30 UTC on 4 December: $4{,}337$ liquidations of $2{,}911$ positions, $\$46.7$M repaid. The
-market reads Chainlink BTC/USD on Base, which updated every 30 to 60 seconds through the window and
-fell from about $47{,}300$ at 22:45 to $42{,}200$ at 23:09, so this is not a story of oracle lag:
-the gap between oracle and pool was opened by the pool.
+market reads Chainlink BTC/USD on Base, which published a new round every 30 to 60 seconds through
+the window. As read by the market, it fell from about $47{,}400$ at 22:45 to $42{,}200$ at 23:10, so
+this is not a story of a stale oracle: the gap between oracle and pool was opened by the pool.
+
+The feed has a clock of its own, which matters below. It is a Chainlink SVR feed: each new round is
+first offered at auction, and becomes readable by the market at once if someone buys it, in practice
+a liquidator who places a liquidation right behind it; otherwise it becomes readable about thirty
+seconds after its timestamp. We read the market's oracle block by block from 21:00 to 24:00. Of
+$207$ rounds, $194$ became readable $31$ seconds (median) after their timestamp and $13$ were bought,
+all between 22:41 and 23:20 and readable within three seconds. Liquidations in the very blocks in
+which a bought round became readable repaid $\$21.3$M of the window's $\$46.7$M. Throughout this
+section ``the oracle'' at a given moment means the round the market could read then.
 
 \subsection{Measuring \texorpdfstring{$\sigma$}{sigma} without the oracle's clock}
 
@@ -927,8 +936,8 @@ UTC. $\sigma^{*}=4.20\%$.}\label{tab:routes}
 \end{table}
 
 The two routes cost the same, and the reason is the path remark of \S\ref{sec:frontier}. The
-cbBTC/WETH pool, with WETH valued at the ETH/USD feed, never closed a minute more than $0.96\%$ under
-the oracle that night; read that way, routing through WETH was an open door. In the liquidators'
+cbBTC/WETH pool, with WETH valued at the ETH/USD feed, never closed a minute more than $2.7\%$ under
+the oracle that night, inside $\sigma^{*}$; read that way, routing through WETH was an open door. In the liquidators'
 own transactions cbBTC $\to$ WETH cost about $0.5\%$, but WETH $\to$ USDC cost about $3\%$, and up
 to $6.9\%$ on the worst trades. The discount sat on the leg into the loan asset, and arbitrage had
 priced the two routes together. A liquidator who must end in USDC pays the USDC discount whichever
@@ -975,22 +984,26 @@ which is negligible over minutes; a position unhealthy at price $p$ is unhealthy
 price; and an unhealthy borrower can neither borrow nor withdraw collateral, while repaying or
 adding collateral only improves health. So a position liquidated at seizure price $\hat p$ was
 liquidatable at every earlier moment at which the oracle stood at or below $\hat p$. The seizure
-price and the feed agree to the second for nearly every liquidation of the window, and we require
-both to pass.
+price equals the round the market could read in the liquidation's block for $99.99\%$ of the debt
+repaid in the window, and we require both to pass.
 
 The night's largest wave, $\$12.4$M repaid in the minute of 22:47, was followed by three minutes in
-which the main cbBTC/USDC pool closed $6.6\%$ to $13.0\%$ under the oracle, with a low of $-20.8\%$
+which the main cbBTC/USDC pool closed $6.6\%$ to $13.3\%$ under the oracle, with a low of $-21.1\%$
 at 22:49. From 22:48 to 22:51 liquidations repaid $\$0.12$M. The oracle stood at most at $45{,}823$
 in those minutes. In the two minutes after, $254$ positions were liquidated at a seizure price at
 or above that, for $\$3.65$M repaid: debt that was liquidatable throughout the three minutes and was
-left alone, then cleared at $\$2.4$M a minute as soon as the pool came back within $1.2\%$ to
-$4.8\%$ of the oracle. The second pause is longer. From 23:08 to 23:12 the pool closed $5.2\%$ to
-$7.7\%$ under the oracle, the oracle never stood above $43{,}899$, and liquidations repaid $\$0.42$M,
-against $\$1.5$M a minute in the minutes before 23:07. Over the next fifteen minutes $572$ positions
-were liquidated at or above that price, for $\$9.3$M: liquidatable throughout the four minutes, and
-untouched. When the pool came back to between $3.6\%$ and $5.1\%$ under the oracle, from 23:13 to
-23:24, liquidations resumed at $\$0.84$M a minute. In both pauses the debt was there, the incentive
-the protocol pays was there, and the sale was not.
+left alone, then cleared at $\$2.4$M a minute as soon as the pool came back within $0.7\%$ to
+$5.4\%$ of the oracle. The second pause is longer. From 23:08 to 23:12 the pool closed $4.4\%$ to
+$7.5\%$ under the oracle and liquidations repaid $\$0.42$M, against $\$1.5$M a minute in the
+minutes before 23:07. From 23:08:05, when the round timestamped 23:07:34 became readable, the oracle
+never stood above $43{,}899$. Over the next fifteen minutes $572$ positions were liquidated at or
+above that price, for $\$9.3$M: liquidatable throughout the four minutes, and untouched. (Counted
+from 23:08:00, the bound is the previous round, $44{,}546$, and the figure is $\$4.1$M; no
+liquidation took place in the five seconds between.) No round was bought at auction during the
+pause: every update became readable only after the thirty-second delay, which is what one expects if
+no liquidator had anything to gain from acting on it. When the pool came back to between $3.6\%$
+and $4.4\%$ under the oracle, from 23:13 to 23:24, liquidations resumed at $\$0.84$M a minute. In
+both pauses the debt was there, the incentive the protocol pays was there, and the sale was not.
 
 \emph{Positions worked in pieces.} $215$ positions were liquidated more than once in the window and
 carried $36\%$ of the debt repaid; the median interval between successive liquidations of one
@@ -1011,12 +1024,12 @@ Against these figures the $\$12.4$M wave of 22:47 was about two admissible slice
 minute.
 
 The night also gives a first reading of the recovery time $\Delta$ that Propositions~\ref{prop:self}
-and \ref{prop:passage} carry as a constant. After that wave the main USDC pool went from a close of $-13.0\%$ at 22:49 to
-$-1.2\%$ at 22:53: about four minutes, on one venue, after one shock. It is a single observation,
+and \ref{prop:passage} carry as a constant. After that wave the main USDC pool went from a close of $-13.3\%$ at 22:49 to
+$-0.7\%$ at 22:53: about four minutes, on one venue, after one shock. It is a single observation,
 but it is of the order assumed in Table~\ref{tab:race} for a deep venue.
 
 Finally, a conjecture. From 23:13 to 23:24, with liquidatable debt still queued, the pool closed on
-average $4.1\%$ under the oracle --- the break-even, to within the noise of one-minute closes. If
+average $4.0\%$ under the oracle --- the break-even, to within the noise of one-minute closes. If
 liquidation selling pushes the pool down until the sale stops paying, and arbitrage pulls it back
 as soon as it does, then while debt is queued the discount of the venue to the oracle should be
 pinned near $\sigma^{*}$, with the queue cleared at whatever rate arbitrage restores. One night does
@@ -1160,8 +1173,9 @@ on a term this model holds fixed.
 
 The test of \S\ref{sec:episode} grew out of the discussion of this paper on the Morpho forum and on
 its repository. We thank Dimanoshe (Underkeel, underkeel.xyz) for the independent replay of 3 to 5
-December, the trace of where the seized collateral went and the point on the cut at $\sigma^{*}$,
-and mat for the \texttt{morpho-liquidation-records} repository, where the episode rows are
+December, the trace of where the seized collateral went, the point on the cut at $\sigma^{*}$, and
+a block-by-block rerun of the pause test that showed our first draft had read the oracle on its
+rounds' timestamps rather than on when the market could read them; and mat for the \texttt{morpho-liquidation-records} repository, where the episode rows are
 published. Liquidation events, transaction receipts, pool swaps and oracle readings are read from
 Base archive nodes; the scripts and derived tables behind \S\ref{sec:episode} are published with
 this version in the paper's repository.
