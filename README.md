@@ -2,6 +2,8 @@
 
 **Leverage, Seniority and the Endogenous Attachment Point in Isolated Lending Markets**
 
+Amaury Denny (Université Paris Dauphine – PSL) and Vincent Danos (École normale supérieure, ENS Ulm)
+
 σ-Labs · working paper, **version 2 (draft), December 2026** — open for review and contributions
 
 Version 1 (10 September 2026) is tagged [`v1`](../../tree/v1). What changed: [CHANGELOG.md](CHANGELOG.md).
@@ -61,4 +63,4 @@ Contact: σ-Labs.
 
 ## License
 
-Text and figures: [CC BY 4.0](LICENSE). Please cite as *σ-Labs, "The Liquidator's Frontier," 2026.*
+Text and figures: [CC BY 4.0](LICENSE). Please cite as *A. Denny and V. Danos, "The Liquidator's Frontier," σ-Labs working paper, 2026.*
