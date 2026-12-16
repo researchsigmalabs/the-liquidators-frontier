@@ -23,6 +23,7 @@ The first test of the frontier on data, and two corrections that came out of the
 - Authors on the title page: Amaury Denny (Université Paris Dauphine – PSL) and Vincent Danos (ENS Ulm).
 - Abstract paragraph, updated *What this does not settle* (warehousing capacity added), acknowledgements.
 - `data/2026-12-04-cbbtc-usdc-base/`: the derived tables and `section8.py`, which reproduces every figure of §8, and `oracle_clock.py`, which finds when the market could read each oracle round.
+- §8, *What the cut at σ\* does not show*: how much of the cut is mechanical. In Dimanoshe's replay (Underkeel), of the 483 transactions above $10k that sold at least 99.9% of the seized cbBTC in the same transaction, 445 repaid from the sale itself (369 through Morpho's callback, 76 through a Morpho flash loan) and would have reverted past σ\*; 38, $1.14M in all, paid with their own USDC, for which crossing σ\* would have been a loss rather than a revert.
 - The oracle's clock in §8: 13 of 207 rounds were bought at auction that night, all between 22:41 and 23:20, and liquidations in the blocks that released them repaid $21.3M of $46.7M. None was bought during the second pause.
 
 **Next**

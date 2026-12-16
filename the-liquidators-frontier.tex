@@ -953,7 +953,13 @@ way it goes.
 One transaction in $465$ exceeds $\sigma^{*}$, at $4.33\%$. Read naively, that is the frontier
 holding. It is not evidence of it. As \S\ref{sec:cap} notes, a liquidation paid for out of its own sale reverts
 past $\sigma^{*}$ and leaves no record, so the recorded distribution is cut there by construction
---- a point Dimanoshe made in the discussion of this episode. Three features of the night are not
+--- a point Dimanoshe made in the discussion of this episode. The cut binds most of the transactions, but
+not all of it. In Dimanoshe's replay, of the 483 transactions above \$10k that sold at least
+$99.9\%$ of the seized cbBTC within the transaction, 445 repaid the debt from the sale itself (369
+through Morpho's liquidation callback, 76 through a Morpho flash loan) and would have reverted past
+$\sigma^{*}$. The other 38, \$1.14M in all, paid with their own USDC; for them, crossing
+$\sigma^{*}$ would have been a loss rather than a revert. (That count is based on the replay's 483
+transactions, not on the 465 of Table~\ref{tab:routes}.) Three features of the night are not
 produced by that cut.
 
 \begin{table}[h]\centering
@@ -1178,7 +1184,7 @@ on a term this model holds fixed.
 
 The test of \S\ref{sec:episode} grew out of the discussion of this paper on the Morpho forum and on
 its repository. We thank Dimanoshe (Underkeel, underkeel.xyz) for the independent replay of 3 to 5
-December, the trace of where the seized collateral went, the point on the cut at $\sigma^{*}$, and
+December, the trace of where the seized collateral went, the point on the cut at $\sigma^{*}$ and the split of those transactions by how they were funded, and
 a block-by-block rerun of the pause test that showed our first draft had read the oracle on its
 rounds' timestamps rather than on when the market could read them; and mat for the \texttt{morpho-liquidation-records} repository, where the episode rows are
 published. Liquidation events, transaction receipts, pool swaps and oracle readings are read from
